@@ -32,6 +32,73 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
 <body>
 
 <style>
+.lich{background:#071f16;color:#cfe2d7;font-size:14px;border-bottom:1px solid #ffffff14}
+.lich .wrap{display:flex;align-items:center;gap:8px 20px;padding:7px max(5vw,16px);flex-wrap:wrap}
+.lich .ngay{display:flex;gap:6px 14px;flex-wrap:wrap}
+.lich .ngay b{color:#fff;font-weight:700}
+.lich .am b{color:var(--lime)}
+.lich .dem{display:flex;gap:6px 16px;margin-left:auto;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.lich .dem b{color:#fff}
+.lich .cham{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--lime);margin-right:6px;vertical-align:1px;animation:nhay 2s infinite}
+@keyframes nhay{50%{opacity:.3}}
+.lich .dem[hidden]{display:none}
+@media(max-width:700px){.lich .dem{margin-left:0}.lich .cc{display:none}}
+</style>
+<div class="lich"><div class="wrap">
+  <div class="ngay"><span id="duong">&nbsp;</span><span class="am" id="am"></span></div>
+  <div class="dem" id="dem" hidden title="Mỗi thiết bị được tính 1 lượt mỗi ngày. Không lưu thông tin cá nhân.">
+    <span><i class="cham"></i>Đang xem: <b id="demXem">–</b></span>
+    <span>Online: <b id="demOn">–</b></span>
+    <span>Tổng lượt xem: <b id="demTong">–</b></span>
+  </div>
+</div></div>
+<script>
+{
+// Âm lịch Việt Nam (thuật toán Hồ Ngọc Đức, múi giờ +7)
+function amLich(dd,mm,yy){const F=Math.floor,P=Math.PI,dr=P/180,tz=7;
+const jd=(d,m,y)=>{const a=F((14-m)/12),Y=y+4800-a,M=m+12*a-3;return d+F((153*M+2)/5)+365*Y+F(Y/4)-F(Y/100)+F(Y/400)-32045};
+const nm=k=>{const T=k/1236.85,T2=T*T,T3=T2*T,s=Math.sin;let J=2415020.75933+29.53058868*k+.0001178*T2-.000000155*T3+.00033*s((166.56+132.87*T-.009173*T2)*dr);
+const M=359.2242+29.10535608*k-.0000333*T2-.00000347*T3,R=306.0253+385.81691806*k+.0107306*T2+.00001236*T3,G=21.2964+390.67050646*k-.0016528*T2-.00000239*T3;
+let C=(.1734-.000393*T)*s(M*dr)+.0021*s(2*dr*M)-.4068*s(R*dr)+.0161*s(dr*2*R)-.0004*s(dr*3*R)+.0104*s(dr*2*G)-.0051*s(dr*(M+R))-.0074*s(dr*(M-R))+.0004*s(dr*(2*G+M))-.0004*s(dr*(2*G-M))-.0006*s(dr*(2*G+R))+.001*s(dr*(2*G-R))+.0005*s(dr*(2*R+M));
+const dt=T<-11?.001+.000839*T+.0002261*T2-.00000845*T3-.000000081*T*T3:-.000278+.000265*T+.000262*T2;return F(J+C-dt+.5+tz/24)};
+const sl=j=>{const T=(j-2451545.5-tz/24)/36525,T2=T*T,M=357.5291+35999.0503*T-.0001559*T2-.00000048*T*T2,L0=280.46645+36000.76983*T+.0003032*T2;
+let L=(L0+(1.9146-.004817*T-.000014*T2)*Math.sin(dr*M)+(.019993-.000101*T)*Math.sin(dr*2*M)+.00029*Math.sin(dr*3*M))*dr;L-=2*P*F(L/(2*P));return F(L/P*6)};
+const m11=y=>{const k=F((jd(31,12,y)-2415021)/29.530588853);let n=nm(k);return sl(n)>=9?nm(k-1):n};
+const leapOff=a=>{const k=F((a-2415021.076998695)/29.530588853+.5);let i=1,arc=sl(nm(k+i)),last;do{last=arc;i++;arc=sl(nm(k+i))}while(arc!=last&&i<14);return i-1};
+const dn=jd(dd,mm,yy),k=F((dn-2415021.076998695)/29.530588853);let ms=nm(k+1);if(ms>dn)ms=nm(k);
+let a=m11(yy),b=a,ly;if(a>=ms){ly=yy;a=m11(yy-1)}else{ly=yy+1;b=m11(yy+1)}
+const ld=dn-ms+1,diff=F((ms-a)/29);let lm=diff+11,leap=0;
+if(b-a>365){const lo=leapOff(a);if(diff>=lo){lm=diff+10;if(diff==lo)leap=1}}
+if(lm>12)lm-=12;if(lm>=11&&diff<4)ly-=1;
+const CAN=['Giáp','Ất','Bính','Đinh','Mậu','Kỷ','Canh','Tân','Nhâm','Quý'],CHI=['Tý','Sửu','Dần','Mão','Thìn','Tỵ','Ngọ','Mùi','Thân','Dậu','Tuất','Hợi'];
+return{d:ld,m:lm,y:ly,leap,nam:CAN[(ly+6)%10]+' '+CHI[(ly+8)%12],ngay:CAN[(dn+9)%10]+' '+CHI[(dn+1)%12],thang:CAN[(ly*12+lm+3)%10]+' '+CHI[(lm+1)%12]}}
+const THU=['Chủ nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+function veNgay(){
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',day:'numeric',month:'numeric',year:'numeric',weekday:'short'}).formatToParts(new Date()).map(x=>[x.type,x.value]));
+  const d=+p.day,m=+p.month,y=+p.year,w=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday);
+  const a=amLich(d,m,y),z=n=>String(n).padStart(2,'0');
+  document.getElementById('duong').innerHTML=`${THU[w]}, <b>${z(d)}/${z(m)}/${y}</b>`;
+  document.getElementById('am').innerHTML=`Âm lịch: <b>${a.d}/${a.m}${a.leap?' (nhuận)':''}</b> năm ${a.nam}<span class="cc"> · ngày ${a.ngay}, tháng ${a.thang}</span>`;
+}
+veNgay();setInterval(veNgay,60000);
+
+// Bộ đếm truy cập (máy chủ: myweb.nguyenducdung.com/dem)
+const K='ndd_vid';let v='';
+try{v=localStorage.getItem(K)||'';if(!v){v=(crypto.randomUUID?crypto.randomUUID():Math.random().toString(36).slice(2)+Date.now().toString(36)).replace(/-/g,'').slice(0,24);localStorage.setItem(K,v)}}catch(e){v=Math.random().toString(36).slice(2,14)}
+const f=new Intl.NumberFormat('vi-VN');
+function goi(a){fetch('https://myweb.nguyenducdung.com/dem',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({vid:v,a})})
+  .then(r=>r.ok?r.json():null).then(d=>{if(!d)return;
+    document.getElementById('demXem').textContent=f.format(Math.max(1,d.viewing));
+    document.getElementById('demOn').textContent=f.format(Math.max(1,d.online));
+    document.getElementById('demTong').textContent=f.format(d.total);
+    document.getElementById('dem').hidden=false}).catch(()=>{})}
+goi('hit');
+setInterval(()=>{if(!document.hidden)goi('ping')},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)goi('ping')});
+}
+</script>
+
+<style>
 .top{position:sticky;top:0;z-index:5;background:var(--deep2);color:#fff;border-bottom:1px solid #ffffff1a}
 .top .wrap{display:flex;align-items:center;gap:16px;padding:12px max(5vw,16px);flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;text-decoration:none;font-size:17px}
@@ -112,7 +179,7 @@ html{scroll-padding-top:72px;scroll-behavior:smooth}
     <h2>Gốc là kỹ thuật, ngọn là hiểu biết</h2>
     <ul class="facts">
       <li><b>Học vấn</b><span>Kỹ sư Cơ khí, Đại học Bách khoa Hà Nội (1995–2000)</span></li>
-      <li><b>Chứng chỉ</b><span>ASNT NDT bậc III (11 phương pháp), API 510 · 570 · 653 · 936 · 1169</span></li>
+      <li><b>Chứng chỉ</b><span>ASNT NDT bậc III, API 510 · 570 · 653 · 936 · 1169</span></li>
       <li><b>Kinh nghiệm</b><span>25 năm NDT, 20 năm kiểm soát chất lượng chế tạo</span></li>
       <li><b>Đào tạo</b><span>Hơn 140 khoá NDT đã đứng lớp, từ bậc I đến bậc III</span></li>
       <li><b>Làm ngoài giờ</b><span>6 trang web kiến thức, các kênh YouTube đi kèm</span></li>
